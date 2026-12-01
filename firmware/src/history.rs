@@ -47,12 +47,7 @@ impl DiagnosticHistory {
         }
     }
 
-    pub fn write_history_point(&mut self, diagnostic_type: &DiagnosticType, val: f32) {
-        self.get_mut(diagnostic_type).write(val);
-    }
-
-    // parse string and add f32 value to history
-    pub fn set_history(&mut self, diag_type: &DiagnosticType, val: f32) {
-        self.write_history_point(diag_type, val);
+    pub fn push_history_value(&mut self, diag_type: &DiagnosticType, val: f32) {
+        self.get_mut(diag_type).write(val);
     }
 }

@@ -114,7 +114,7 @@ async fn main(spawner: Spawner) {
                             let _ = write!(label, "{}{}", info.label, info.val_str);
                             draw_message_at_point(style, &mut display, info.screen_pos, &label);
                             if let Some(val) = parse_val(info.val_str) {
-                                diagnostic_hist.set_history(&info.diag_type, val);
+                                diagnostic_hist.push_history_value(&info.diag_type, val);
                             }
                         }
                         draw_graph(&diagnostic_hist, &DiagnosticType::CpuUsage, &mut display);
@@ -134,7 +134,7 @@ async fn main(spawner: Spawner) {
                             let _ = write!(label, "{}{}", info.label, info.val_str);
                             draw_message_at_point(style, &mut display, info.screen_pos, &label);
                             if let Some(val) = parse_val(info.val_str) {
-                                diagnostic_hist.set_history(&info.diag_type, val);
+                                diagnostic_hist.push_history_value(&info.diag_type, val);
                             }
                         }
                         draw_graph(&diagnostic_hist, &DiagnosticType::CpuUsage, &mut display);
