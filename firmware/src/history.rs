@@ -5,15 +5,26 @@ use crate::{
 use heapless::HistoryBuf;
 
 pub struct DiagnosticHistory {
-    pub cpu_history: HistoryBuf<f32, HISTORY_LEN>,
-    pub cpu_temp_history: HistoryBuf<f32, HISTORY_LEN>,
-    pub gpu_history: HistoryBuf<f32, HISTORY_LEN>,
-    pub gpu_temp_history: HistoryBuf<f32, HISTORY_LEN>,
-    pub mem_history: HistoryBuf<f32, HISTORY_LEN>,
-    pub disk_history: HistoryBuf<f32, HISTORY_LEN>,
+    cpu_history: HistoryBuf<f32, HISTORY_LEN>,
+    cpu_temp_history: HistoryBuf<f32, HISTORY_LEN>,
+    gpu_history: HistoryBuf<f32, HISTORY_LEN>,
+    gpu_temp_history: HistoryBuf<f32, HISTORY_LEN>,
+    mem_history: HistoryBuf<f32, HISTORY_LEN>,
+    disk_history: HistoryBuf<f32, HISTORY_LEN>,
 }
 
 impl DiagnosticHistory {
+    pub fn new() -> Self {
+        Self {
+            cpu_history: HistoryBuf::new(),
+            cpu_temp_history: HistoryBuf::new(),
+            gpu_history: HistoryBuf::new(),
+            gpu_temp_history: HistoryBuf::new(),
+            mem_history: HistoryBuf::new(),
+            disk_history: HistoryBuf::new(),
+        }
+    }
+
     pub fn get(&self, diagnostic_type: &DiagnosticType) -> &HistoryBuf<f32, HISTORY_LEN> {
         match diagnostic_type {
             DiagnosticType::CpuUsage => &self.cpu_history,
@@ -41,17 +52,6 @@ impl DiagnosticHistory {
 
     pub fn write_history_point(&mut self, diagnostic_type: &DiagnosticType, val: f32) {
         self.get_mut(diagnostic_type).write(val);
-    }
-}
-
-pub fn init_history() -> DiagnosticHistory {
-    DiagnosticHistory {
-        cpu_history: HistoryBuf::new(),
-        cpu_temp_history: HistoryBuf::new(),
-        gpu_history: HistoryBuf::new(),
-        gpu_temp_history: HistoryBuf::new(),
-        mem_history: HistoryBuf::new(),
-        disk_history: HistoryBuf::new(),
     }
 }
 

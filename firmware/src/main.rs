@@ -10,7 +10,7 @@ mod history;
 use display::{ draw_message_at_point, clear_screen, flush_screen};
 use graph::draw_graph;
 use diagnostics::{DiagnosticType, parse_buffer};
-use history::{init_history, set_history };
+use history::{set_history, DiagnosticHistory};
 
 use core::fmt::Write;
 use embassy_executor::Spawner;
@@ -91,7 +91,7 @@ async fn main(spawner: Spawner) {
 
     let mut buf = [0; 64];
     let mut line_buf: Vec<u8, 128> = Vec::new();
-    let mut diagnostic_hist = init_history();
+    let mut diagnostic_hist = DiagnosticHistory::new();
 
     loop {
         class.wait_connection().await;
