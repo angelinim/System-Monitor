@@ -7,7 +7,7 @@ mod graph;
 mod history;
 mod layout;
 
-use diagnostics::{DiagnosticType, parse_buffer};
+use diagnostics::{DiagnosticType, parse_buffer, parse_val};
 use display::{clear_screen, draw_message_at_point, flush_screen};
 use graph::draw_graph;
 use history::DiagnosticHistory;
@@ -30,8 +30,6 @@ use panic_halt as _;
 use ssd1306::prelude::*;
 use ssd1306::{I2CDisplayInterface, Ssd1306};
 use static_cell::StaticCell;
-
-use crate::diagnostics::parse_val;
 
 bind_interrupts!(struct Irqs {
    USBCTRL_IRQ => InterruptHandler<USB>;
