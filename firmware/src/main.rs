@@ -4,19 +4,11 @@
 mod display;
 mod layout;
 mod graph;
+mod diagnostics;
 
-use display::{MyDisplay, draw_message_at_point, clear_screen, flush_screen};
-use layout::{
-    HISTORY_LEN,
-    GRAPH_BOTTOM,
-    GRAPH_START,
-    GRAPH_TOP,
-    GRAPH_WIDTH,
-    PLOT_BOTTOM,
-    PLOT_START,
-    PLOT_TOP
- };
+use display::{ draw_message_at_point, clear_screen, flush_screen};
 use graph::draw_graph;
+use diagnostics::{DiagnosticType, init_history, set_history, DiagnosticLabelInfo};
 
 use core::fmt::Write;
 use embassy_executor::Spawner;
@@ -31,8 +23,7 @@ use embedded_graphics::mono_font::MonoTextStyle;
 use embedded_graphics::mono_font::ascii::FONT_6X10;
 use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::prelude::*;
-use embedded_graphics::primitives::{Line, PrimitiveStyle, Rectangle};
-use heapless::{HistoryBuf, String, Vec};
+use heapless::{String, Vec};
 use panic_halt as _;
 use ssd1306::prelude::*;
 use ssd1306::{I2CDisplayInterface, Ssd1306};
@@ -173,21 +164,6 @@ async fn usb_task(mut usb: MyUsbDevice) -> ! {
     usb.run().await
 }
 
-struct DiagnosticLabelInfo<'a> {
-    label: &'a str,
-    val_str: &'a str,
-    screen_pos: Point,
-    diag_type: DiagnosticType,
-}
-
-enum DiagnosticType {
-    CpuUsage,
-    CpuTemp,
-    GpuUsage,
-    GpuTemp,
-    MemoryUsage,
-    DiskUsage,
-}
 
 fn parse_buffer<'a>(line_buf: &'a [u8]) -> Option<Vec<DiagnosticLabelInfo<'a>, 6>> {
     if line_buf.is_empty() {
@@ -219,66 +195,4 @@ fn parse_buffer<'a>(line_buf: &'a [u8]) -> Option<Vec<DiagnosticLabelInfo<'a>, 6
     Some(return_vec)
 }
 
-fn parse_val(val: &str) -> Option<f32> {
-    let trimmed_val = val.trim_end_matches("%").trim_end_matches("GB");
 
-    let parsed_val = trimmed_val.parse::<f32>().ok()?;
-    if !parsed_val.is_finite() || parsed_val < 0. {
-        return None;
-    }
-    Some(parsed_val)
-}
-
-struct DiagnosticHistory {
-    cpu_history: HistoryBuf<f32, HISTORY_LEN>,
-    cpu_temp_history: HistoryBuf<f32, HISTORY_LEN>,
-    gpu_history: HistoryBuf<f32, HISTORY_LEN>,
-    gpu_temp_history: HistoryBuf<f32, HISTORY_LEN>,
-    mem_history: HistoryBuf<f32, HISTORY_LEN>,
-    disk_history: HistoryBuf<f32, HISTORY_LEN>,
-}
-
-impl DiagnosticHistory {
-    fn get(&self, diagnostic_type: &DiagnosticType) -> &HistoryBuf<f32, HISTORY_LEN> {
-        match diagnostic_type {
-            DiagnosticType::CpuUsage => &self.cpu_history,
-            DiagnosticType::CpuTemp => &self.cpu_temp_history,
-            DiagnosticType::GpuUsage => &self.gpu_history,
-            DiagnosticType::GpuTemp => &self.gpu_temp_history,
-            DiagnosticType::MemoryUsage => &self.mem_history,
-            DiagnosticType::DiskUsage => &self.disk_history,
-        }
-    }
-    fn get_mut(&mut self, diagnostic_type: &DiagnosticType) -> &mut HistoryBuf<f32, HISTORY_LEN> {
-        match diagnostic_type {
-            DiagnosticType::CpuUsage => &mut self.cpu_history,
-            DiagnosticType::CpuTemp => &mut self.cpu_temp_history,
-            DiagnosticType::GpuUsage => &mut self.gpu_history,
-            DiagnosticType::GpuTemp => &mut self.gpu_temp_history,
-            DiagnosticType::MemoryUsage => &mut self.mem_history,
-            DiagnosticType::DiskUsage => &mut self.disk_history,
-        }
-    }
-
-    fn write_history_point(&mut self, diagnostic_type: &DiagnosticType, val: f32) {
-        self.get_mut(diagnostic_type).write(val);
-    }
-}
-
-fn init_history() -> DiagnosticHistory {
-    DiagnosticHistory {
-        cpu_history: HistoryBuf::new(),
-        cpu_temp_history: HistoryBuf::new(),
-        gpu_history: HistoryBuf::new(),
-        gpu_temp_history: HistoryBuf::new(),
-        mem_history: HistoryBuf::new(),
-        disk_history: HistoryBuf::new(),
-    }
-}
-
-// parse string and add f32 value to history
-fn set_history(diag_info: &DiagnosticLabelInfo, history: &mut DiagnosticHistory) {
-    if let Some(parsed_val) = parse_val(diag_info.val_str) {
-        history.write_history_point(&diag_info.diag_type, parsed_val);
-    }
-}
