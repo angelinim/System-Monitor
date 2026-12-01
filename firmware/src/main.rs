@@ -5,10 +5,12 @@ mod display;
 mod layout;
 mod graph;
 mod diagnostics;
+mod history;
 
 use display::{ draw_message_at_point, clear_screen, flush_screen};
 use graph::draw_graph;
-use diagnostics::{DiagnosticType, init_history, set_history, DiagnosticLabelInfo};
+use diagnostics::{DiagnosticType, DiagnosticLabelInfo};
+use history::{init_history, set_history };
 
 use core::fmt::Write;
 use embassy_executor::Spawner;

@@ -1,3 +1,20 @@
+use embedded_graphics::{
+    geometry::{Point, Size},
+    pixelcolor::BinaryColor,
+    primitives::{Line, Primitive, PrimitiveStyle, Rectangle},
+    Drawable,
+};
+
+use crate::{
+    diagnostics::DiagnosticType,
+    display::MyDisplay,
+    history::DiagnosticHistory,
+    layout::{
+        GRAPH_BOTTOM, GRAPH_START, GRAPH_TOP, GRAPH_WIDTH, HISTORY_LEN, PLOT_BOTTOM, PLOT_START,
+        PLOT_TOP,
+    },
+};
+
 // draw each point of the history on the graph
 pub fn draw_graph(
     history: &DiagnosticHistory,
