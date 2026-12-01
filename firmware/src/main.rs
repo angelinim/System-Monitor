@@ -10,7 +10,7 @@ mod history;
 use display::{ draw_message_at_point, clear_screen, flush_screen};
 use graph::draw_graph;
 use diagnostics::{DiagnosticType, parse_buffer};
-use history::{set_history, DiagnosticHistory};
+use history::DiagnosticHistory;
 
 use core::fmt::Write;
 use embassy_executor::Spawner;
@@ -30,6 +30,8 @@ use panic_halt as _;
 use ssd1306::prelude::*;
 use ssd1306::{I2CDisplayInterface, Ssd1306};
 use static_cell::StaticCell;
+
+use crate::diagnostics::parse_val;
 
 
 bind_interrupts!(struct Irqs {
@@ -112,7 +114,9 @@ async fn main(spawner: Spawner) {
                             let mut label = String::<128>::new();
                             let _ = write!(label, "{}{}", info.label, info.val_str);
                             draw_message_at_point(style, &mut display, info.screen_pos, &label);
-                            set_history(&info, &mut diagnostic_hist);
+                            if let Some(val) = parse_val(info.val_str) {
+                                diagnostic_hist.set_history(&info.diag_type, val);
+                            }
                         }
                         draw_graph(&diagnostic_hist, &DiagnosticType::CpuUsage, &mut display);
 
@@ -130,7 +134,9 @@ async fn main(spawner: Spawner) {
                             let mut label = String::<128>::new();
                             let _ = write!(label, "{}{}", info.label, info.val_str);
                             draw_message_at_point(style, &mut display, info.screen_pos, &label);
-                            set_history(&info, &mut diagnostic_hist);
+                            if let Some(val) = parse_val(info.val_str) {
+                                diagnostic_hist.set_history(&info.diag_type, val);
+                            }
                         }
                         draw_graph(&diagnostic_hist, &DiagnosticType::CpuUsage, &mut display);
 

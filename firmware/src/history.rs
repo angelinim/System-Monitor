@@ -1,7 +1,4 @@
-use crate::{
-    diagnostics::{parse_val, DiagnosticLabelInfo, DiagnosticType},
-    layout::HISTORY_LEN,
-};
+use crate::{diagnostics::DiagnosticType, layout::HISTORY_LEN};
 use heapless::HistoryBuf;
 
 pub struct DiagnosticHistory {
@@ -53,11 +50,9 @@ impl DiagnosticHistory {
     pub fn write_history_point(&mut self, diagnostic_type: &DiagnosticType, val: f32) {
         self.get_mut(diagnostic_type).write(val);
     }
-}
 
-// parse string and add f32 value to history
-pub fn set_history(diag_info: &DiagnosticLabelInfo, history: &mut DiagnosticHistory) {
-    if let Some(parsed_val) = parse_val(diag_info.val_str) {
-        history.write_history_point(&diag_info.diag_type, parsed_val);
+    // parse string and add f32 value to history
+    pub fn set_history(&mut self, diag_type: &DiagnosticType, val: f32) {
+        self.write_history_point(diag_type, val);
     }
 }
