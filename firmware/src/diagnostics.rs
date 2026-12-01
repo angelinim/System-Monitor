@@ -1,4 +1,5 @@
 use embedded_graphics::geometry::Point;
+use heapless::Vec;
 
 pub enum DiagnosticType {
     CpuUsage,
@@ -14,6 +15,36 @@ pub struct DiagnosticLabelInfo<'a> {
     pub val_str: &'a str,
     pub screen_pos: Point,
     pub diag_type: DiagnosticType,
+}
+
+pub fn parse_buffer<'a>(line_buf: &'a [u8]) -> Option<Vec<DiagnosticLabelInfo<'a>, 6>> {
+    if line_buf.is_empty() {
+        return None;
+    }
+    let mut return_vec: Vec<DiagnosticLabelInfo, 6> = Vec::new();
+    let data = core::str::from_utf8(&line_buf).unwrap();
+
+    let split_data = data.split(',');
+    for pair in split_data {
+        if let Some((key, val_str)) = pair.split_once(':') {
+            let (label, screen_y_pos, diag_type) = match key {
+                s if s.eq_ignore_ascii_case("cpu") => ("CPU: ", 0, DiagnosticType::CpuUsage),
+                s if s.eq_ignore_ascii_case("cpu_temp") => (">TEMP: ", 10, DiagnosticType::CpuTemp),
+                s if s.eq_ignore_ascii_case("gpu_usage") => ("GPU: ", 20, DiagnosticType::GpuUsage),
+                s if s.eq_ignore_ascii_case("gpu_temp") => (">TEMP: ", 30, DiagnosticType::GpuTemp),
+                s if s.eq_ignore_ascii_case("mem") => ("MEM: ", 40, DiagnosticType::MemoryUsage),
+                s if s.eq_ignore_ascii_case("disk") => ("DSK: ", 50, DiagnosticType::DiskUsage),
+                _ => continue,
+            };
+            let _ = return_vec.push(DiagnosticLabelInfo {
+                label,
+                val_str,
+                screen_pos: Point::new(0, screen_y_pos),
+                diag_type,
+            });
+        }
+    }
+    Some(return_vec)
 }
 
 pub fn parse_val(val: &str) -> Option<f32> {

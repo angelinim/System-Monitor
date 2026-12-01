@@ -9,7 +9,7 @@ mod history;
 
 use display::{ draw_message_at_point, clear_screen, flush_screen};
 use graph::draw_graph;
-use diagnostics::{DiagnosticType, DiagnosticLabelInfo};
+use diagnostics::{DiagnosticType, parse_buffer};
 use history::{init_history, set_history };
 
 use core::fmt::Write;
@@ -165,36 +165,3 @@ type MyUsbDevice = UsbDevice<'static, MyUsbDriver>;
 async fn usb_task(mut usb: MyUsbDevice) -> ! {
     usb.run().await
 }
-
-
-fn parse_buffer<'a>(line_buf: &'a [u8]) -> Option<Vec<DiagnosticLabelInfo<'a>, 6>> {
-    if line_buf.is_empty() {
-        return None;
-    }
-    let mut return_vec: Vec<DiagnosticLabelInfo, 6> = Vec::new();
-    let data = core::str::from_utf8(&line_buf).unwrap();
-
-    let split_data = data.split(',');
-    for pair in split_data {
-        if let Some((key, val_str)) = pair.split_once(':') {
-            let (label, screen_y_pos, diag_type) = match key {
-                s if s.eq_ignore_ascii_case("cpu") => ("CPU: ", 0, DiagnosticType::CpuUsage),
-                s if s.eq_ignore_ascii_case("cpu_temp") => (">TEMP: ", 10, DiagnosticType::CpuTemp),
-                s if s.eq_ignore_ascii_case("gpu_usage") => ("GPU: ", 20, DiagnosticType::GpuUsage),
-                s if s.eq_ignore_ascii_case("gpu_temp") => (">TEMP: ", 30, DiagnosticType::GpuTemp),
-                s if s.eq_ignore_ascii_case("mem") => ("MEM: ", 40, DiagnosticType::MemoryUsage),
-                s if s.eq_ignore_ascii_case("disk") => ("DSK: ", 50, DiagnosticType::DiskUsage),
-                _ => continue,
-            };
-            let _ = return_vec.push(DiagnosticLabelInfo {
-                label,
-                val_str,
-                screen_pos: Point::new(0, screen_y_pos),
-                diag_type,
-            });
-        }
-    }
-    Some(return_vec)
-}
-
-
