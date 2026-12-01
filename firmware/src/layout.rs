@@ -1,0 +1,14 @@
+pub const SCREEN_WIDTH: i32 = 128;
+pub const SCREEN_HEIGHT: i32 = 64;
+pub const CHAR_WIDTH: i32 = 6;
+pub const LABEL_CHARS: i32 = 11;
+pub const TEXT_WIDTH: i32 = CHAR_WIDTH * LABEL_CHARS;
+pub const GRAPH_START: i32 = TEXT_WIDTH + 2;
+pub const GRAPH_WIDTH: i32 = SCREEN_WIDTH - GRAPH_START;
+pub const GRAPH_BOTTOM: i32 = SCREEN_HEIGHT - 1;
+pub const GRAPH_TOP: i32 = 0;
+pub const PLOT_START: i32 = GRAPH_START + 1;
+pub const PLOT_TOP: i32 = GRAPH_TOP + 1;
+pub const PLOT_BOTTOM: i32 = GRAPH_BOTTOM - 1;
+pub const PLOT_WIDTH: i32 = GRAPH_WIDTH - 2;
+pub const HISTORY_LEN: usize = PLOT_WIDTH as usize;

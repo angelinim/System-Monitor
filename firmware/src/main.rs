@@ -1,6 +1,20 @@
 #![no_std]
 #![no_main]
 
+mod display;
+mod layout;
+use display::{MyDisplay, draw_message_at_point, clear_screen, flush_screen};
+use layout::{
+    HISTORY_LEN,
+    GRAPH_BOTTOM,
+    GRAPH_START,
+    GRAPH_TOP,
+    GRAPH_WIDTH,
+    PLOT_BOTTOM,
+    PLOT_START,
+    PLOT_TOP
+ };
+
 use core::fmt::Write;
 use embassy_executor::Spawner;
 use embassy_rp::bind_interrupts;
@@ -15,27 +29,11 @@ use embedded_graphics::mono_font::ascii::FONT_6X10;
 use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::prelude::*;
 use embedded_graphics::primitives::{Line, PrimitiveStyle, Rectangle};
-use embedded_graphics::text::{Baseline, Text};
 use heapless::{HistoryBuf, String, Vec};
 use panic_halt as _;
 use ssd1306::prelude::*;
 use ssd1306::{I2CDisplayInterface, Ssd1306};
 use static_cell::StaticCell;
-
-const SCREEN_WIDTH: i32 = 128;
-const SCREEN_HEIGHT: i32 = 64;
-const CHAR_WIDTH: i32 = 6;
-const LABEL_CHARS: i32 = 11;
-const TEXT_WIDTH: i32 = CHAR_WIDTH * LABEL_CHARS;
-const GRAPH_START: i32 = TEXT_WIDTH + 2;
-const GRAPH_WIDTH: i32 = SCREEN_WIDTH - GRAPH_START;
-const GRAPH_BOTTOM: i32 = SCREEN_HEIGHT - 1;
-const GRAPH_TOP: i32 = 0;
-const PLOT_START: i32 = GRAPH_START + 1;
-const PLOT_TOP: i32 = GRAPH_TOP + 1;
-const PLOT_BOTTOM: i32 = GRAPH_BOTTOM - 1;
-const PLOT_WIDTH: i32 = GRAPH_WIDTH - 2;
-const HISTORY_LEN: usize = PLOT_WIDTH as usize;
 
 bind_interrupts!(struct Irqs {
    USBCTRL_IRQ => InterruptHandler<USB>;
@@ -163,36 +161,12 @@ async fn main(spawner: Spawner) {
     }
 }
 
-type MyDisplay = Ssd1306<
-    I2CInterface<I2c<'static, embassy_rp::peripherals::I2C0, embassy_rp::i2c::Blocking>>,
-    DisplaySize128x64,
-    ssd1306::mode::BufferedGraphicsMode<DisplaySize128x64>,
->;
 type MyUsbDriver = Driver<'static, USB>;
 type MyUsbDevice = UsbDevice<'static, MyUsbDriver>;
 
 #[embassy_executor::task]
 async fn usb_task(mut usb: MyUsbDevice) -> ! {
     usb.run().await
-}
-
-fn draw_message_at_point(
-    style: MonoTextStyle<'static, BinaryColor>,
-    display: &mut MyDisplay,
-    pos: Point,
-    message: &str,
-) {
-    Text::with_baseline(message, pos, style, Baseline::Top)
-        .draw(display)
-        .unwrap();
-}
-
-fn clear_screen(display: &mut MyDisplay) {
-    display.clear(BinaryColor::Off).unwrap();
-}
-
-fn flush_screen(display: &mut MyDisplay) {
-    display.flush().unwrap();
 }
 
 struct DiagnosticLabelInfo<'a> {
