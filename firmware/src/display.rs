@@ -1,12 +1,12 @@
 use embassy_rp::i2c::I2c;
+use embedded_graphics::Drawable;
 use embedded_graphics::draw_target::DrawTarget;
 use embedded_graphics::geometry::Point;
 use embedded_graphics::mono_font::MonoTextStyle;
 use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::text::{Baseline, Text};
-use embedded_graphics::Drawable;
-use ssd1306::prelude::*;
 use ssd1306::Ssd1306;
+use ssd1306::prelude::*;
 
 pub type MyDisplay = Ssd1306<
     I2CInterface<I2c<'static, embassy_rp::peripherals::I2C0, embassy_rp::i2c::Blocking>>,

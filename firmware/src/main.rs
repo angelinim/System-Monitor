@@ -1,15 +1,15 @@
 #![no_std]
 #![no_main]
 
-mod display;
-mod layout;
-mod graph;
 mod diagnostics;
+mod display;
+mod graph;
 mod history;
+mod layout;
 
-use display::{ draw_message_at_point, clear_screen, flush_screen};
-use graph::draw_graph;
 use diagnostics::{DiagnosticType, parse_buffer};
+use display::{clear_screen, draw_message_at_point, flush_screen};
+use graph::draw_graph;
 use history::DiagnosticHistory;
 
 use core::fmt::Write;
@@ -32,7 +32,6 @@ use ssd1306::{I2CDisplayInterface, Ssd1306};
 use static_cell::StaticCell;
 
 use crate::diagnostics::parse_val;
-
 
 bind_interrupts!(struct Irqs {
    USBCTRL_IRQ => InterruptHandler<USB>;

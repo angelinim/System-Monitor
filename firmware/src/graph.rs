@@ -1,8 +1,8 @@
 use embedded_graphics::{
+    Drawable,
     geometry::{Point, Size},
     pixelcolor::BinaryColor,
     primitives::{Line, Primitive, PrimitiveStyle, Rectangle},
-    Drawable,
 };
 
 use crate::{
