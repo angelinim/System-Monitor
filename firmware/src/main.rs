@@ -9,6 +9,7 @@ mod layout;
 
 use diagnostics::{DiagnosticType, parse_buffer, parse_val};
 use display::{clear_screen, draw_message_at_point, flush_screen};
+use embassy_rp::gpio::{Input, Level, Output, Pull};
 use graph::draw_graph;
 use history::DiagnosticHistory;
 
@@ -73,8 +74,11 @@ async fn main(spawner: Spawner) {
     };
 
     let usb = builder.build();
+    let button = Input::new(p.PIN_15, Pull::Up);
+    let led = Output::new(p.PIN_25, Level::Low);
 
     spawner.spawn(usb_task(usb).unwrap());
+    spawner.spawn(button_task(button, led).unwrap());
 
     let sda = p.PIN_4;
     let scl = p.PIN_5;
@@ -167,4 +171,12 @@ type MyUsbDevice = UsbDevice<'static, MyUsbDriver>;
 #[embassy_executor::task]
 async fn usb_task(mut usb: MyUsbDevice) -> ! {
     usb.run().await
+}
+
+#[embassy_executor::task]
+async fn button_task(mut button: Input<'static>, mut led: Output<'static>) {
+    loop {
+        button.wait_for_falling_edge().await;
+        led.toggle();
+    }
 }
