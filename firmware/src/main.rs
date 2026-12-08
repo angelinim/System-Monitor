@@ -19,7 +19,7 @@ use embassy_rp::bind_interrupts;
 use embassy_rp::i2c::{self, I2c};
 use embassy_rp::peripherals::USB;
 use embassy_rp::usb::{Driver, InterruptHandler};
-use embassy_time::{Duration, TimeoutError, with_timeout};
+use embassy_time::{Duration, TimeoutError, Timer, with_timeout};
 use embassy_usb::UsbDevice;
 use embassy_usb::class::cdc_acm::{CdcAcmClass, State};
 use embedded_graphics::mono_font::MonoTextStyle;
@@ -178,5 +178,8 @@ async fn button_task(mut button: Input<'static>, mut led: Output<'static>) {
     loop {
         button.wait_for_falling_edge().await;
         led.toggle();
+        Timer::after_millis(15).await;
+        button.wait_for_high().await;
+        Timer::after_millis(15).await;
     }
 }
