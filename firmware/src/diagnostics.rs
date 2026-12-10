@@ -10,6 +10,34 @@ pub enum DiagnosticType {
     DiskUsage,
 }
 
+pub const TOTAL_MEM_GB: f32 = 31.3;
+
+pub const GRAPH_ORDERING: [DiagnosticType; 6] = [
+    DiagnosticType::CpuUsage,
+    DiagnosticType::CpuTemp,
+    DiagnosticType::GpuUsage,
+    DiagnosticType::GpuTemp,
+    DiagnosticType::MemoryUsage,
+    DiagnosticType::DiskUsage,
+];
+
+impl DiagnosticType {
+    pub fn range(&self) -> (f32, f32) {
+        match self {
+            DiagnosticType::CpuUsage => (0., 100.),
+            DiagnosticType::CpuTemp => (20., 100.),
+            DiagnosticType::GpuUsage => (0., 100.),
+            DiagnosticType::GpuTemp => (20., 100.),
+            DiagnosticType::MemoryUsage => (0., TOTAL_MEM_GB),
+            DiagnosticType::DiskUsage => (0., 100.),
+        }
+    }
+
+    pub fn get_next_diagnostic() {
+        todo!();
+    }
+}
+
 pub struct DiagnosticLabelInfo<'a> {
     pub label: &'a str,
     pub val_str: &'a str,
