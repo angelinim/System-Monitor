@@ -179,6 +179,7 @@ async fn button_task(mut button: Input<'static>, mut led: Output<'static>) {
     loop {
         button.wait_for_falling_edge().await;
         led.toggle();
+        DiagnosticType::next_diagnostic_type();
         Timer::after_millis(15).await;
         button.wait_for_high().await;
         Timer::after_millis(15).await;
