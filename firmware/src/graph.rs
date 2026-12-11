@@ -32,7 +32,6 @@ pub fn draw_graph(
     let hist = history.get(diag_type);
     let actual_hist_len = hist.len();
     for (i, hist_val) in hist.oldest_ordered().enumerate() {
-        // could use a match on diagnostic type to decide on min and max values.
         let (min, max) = diag_type.range();
         let y = convert_val_to_y(min, max, *hist_val);
         let x = PLOT_START + (HISTORY_LEN - actual_hist_len) as i32 + i as i32;

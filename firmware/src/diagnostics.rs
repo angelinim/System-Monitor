@@ -3,7 +3,7 @@ use heapless::Vec;
 use portable_atomic::{AtomicU8, Ordering};
 
 pub const TOTAL_MEM_GB: f32 = 31.3;
-pub const SELECTED_DIAGNOSTIC: AtomicU8 = AtomicU8::new(0);
+pub static SELECTED_DIAGNOSTIC: AtomicU8 = AtomicU8::new(1);
 
 pub enum DiagnosticType {
     CpuUsage = 0,
@@ -41,9 +41,9 @@ impl DiagnosticType {
     }
 
     pub fn next_diagnostic_type() {
-        let mut val = SELECTED_DIAGNOSTIC.load(Ordering::Relaxed);
-        val = (val as isize + 1).rem_euclid(GRAPH_ORDERING.len() as isize) as u8;
-        SELECTED_DIAGNOSTIC.swap(val, Ordering::Relaxed);
+        let new_selection =
+            (SELECTED_DIAGNOSTIC.load(Ordering::Relaxed) + 1) % GRAPH_ORDERING.len() as u8;
+        SELECTED_DIAGNOSTIC.store(new_selection, Ordering::Relaxed);
     }
 }
 

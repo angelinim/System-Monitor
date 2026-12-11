@@ -9,7 +9,7 @@ mod layout;
 
 use diagnostics::{DiagnosticType, parse_buffer, parse_val};
 use display::{clear_screen, draw_message_at_point, flush_screen};
-use embassy_rp::gpio::{Input, Level, Output, Pull};
+use embassy_rp::gpio::{Input, Pull};
 use graph::draw_graph;
 use history::DiagnosticHistory;
 
@@ -75,10 +75,6 @@ async fn main(spawner: Spawner) {
 
     let usb = builder.build();
     let button = Input::new(p.PIN_15, Pull::Up);
-    let led = Output::new(p.PIN_25, Level::Low);
-
-    spawner.spawn(usb_task(usb).unwrap());
-    spawner.spawn(button_task(button, led).unwrap());
 
     let sda = p.PIN_4;
     let scl = p.PIN_5;
@@ -95,6 +91,9 @@ async fn main(spawner: Spawner) {
     let mut buf = [0; 64];
     let mut line_buf: Vec<u8, 128> = Vec::new();
     let mut diagnostic_hist = DiagnosticHistory::new();
+
+    spawner.spawn(usb_task(usb).unwrap());
+    spawner.spawn(button_task(button).unwrap());
 
     loop {
         class.wait_connection().await;
@@ -175,10 +174,9 @@ async fn usb_task(mut usb: MyUsbDevice) -> ! {
 }
 
 #[embassy_executor::task]
-async fn button_task(mut button: Input<'static>, mut led: Output<'static>) {
+async fn button_task(mut button: Input<'static>) {
     loop {
         button.wait_for_falling_edge().await;
-        led.toggle();
         DiagnosticType::next_diagnostic_type();
         Timer::after_millis(15).await;
         button.wait_for_high().await;
