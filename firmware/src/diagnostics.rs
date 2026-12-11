@@ -4,7 +4,6 @@ use portable_atomic::{AtomicU8, Ordering};
 
 pub const TOTAL_MEM_GB: f32 = 31.3;
 pub const SELECTED_DIAGNOSTIC: AtomicU8 = AtomicU8::new(0);
-pub const NUM_OF_DIAGNOSTICS: isize = 6;
 
 pub enum DiagnosticType {
     CpuUsage = 0,
@@ -36,22 +35,14 @@ impl DiagnosticType {
         }
     }
 
-    pub fn current_diagnostic() -> Result<DiagnosticType, &'static str> {
+    pub fn current_diagnostic<'a>() -> &'a DiagnosticType {
         let val = SELECTED_DIAGNOSTIC.load(Ordering::Relaxed);
-        match val {
-            0 => Ok(DiagnosticType::CpuUsage),
-            1 => Ok(DiagnosticType::CpuTemp),
-            2 => Ok(DiagnosticType::GpuUsage),
-            3 => Ok(DiagnosticType::GpuTemp),
-            4 => Ok(DiagnosticType::MemoryUsage),
-            5 => Ok(DiagnosticType::DiskUsage),
-            _ => Err("invalid diagnostic type selected"),
-        }
+        &GRAPH_ORDERING[val as usize]
     }
 
     pub fn next_diagnostic_type() {
         let mut val = SELECTED_DIAGNOSTIC.load(Ordering::Relaxed);
-        val = (val as isize + 1).rem_euclid(NUM_OF_DIAGNOSTICS) as u8;
+        val = (val as isize + 1).rem_euclid(GRAPH_ORDERING.len() as isize) as u8;
         SELECTED_DIAGNOSTIC.swap(val, Ordering::Relaxed);
     }
 }

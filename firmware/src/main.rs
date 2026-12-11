@@ -119,10 +119,8 @@ async fn main(spawner: Spawner) {
                                 diagnostic_hist.push_history_value(&info.diag_type, val);
                             }
                         }
-                        let Ok(diag_type) = DiagnosticType::current_diagnostic() else {
-                            todo!();
-                        };
-                        draw_graph(&diagnostic_hist, &diag_type, &mut display);
+                        
+                        draw_graph(&diagnostic_hist, DiagnosticType::current_diagnostic(), &mut display);
 
                         flush_screen(&mut display);
                         line_buf.clear();
