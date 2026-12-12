@@ -7,7 +7,7 @@ mod graph;
 mod history;
 mod layout;
 
-use diagnostics::{DiagnosticType, parse_buffer, parse_val};
+use diagnostics::{DiagnosticType,DiagnosticLabelInfo, parse_buffer, parse_val};
 use display::{MyDisplay, clear_screen, draw_message_at_point, flush_screen};
 use embassy_rp::gpio::{Input, Pull};
 use graph::draw_graph;
@@ -31,8 +31,6 @@ use panic_halt as _;
 use ssd1306::prelude::*;
 use ssd1306::{I2CDisplayInterface, Ssd1306};
 use static_cell::StaticCell;
-
-use crate::diagnostics::{DiagnosticLabelInfo, SELECTED_DIAGNOSTIC};
 
 bind_interrupts!(struct Irqs {
    USBCTRL_IRQ => InterruptHandler<USB>;
@@ -122,24 +120,22 @@ async fn main(spawner: Spawner) {
                         flush_screen(&mut display);
                         line_buf.clear();
                     } else if let Err(item) = line_buf.push(b) {
-                        // let Some(diagnostic_info) = parse_buffer(&line_buf) else {
-                        //     line_buf.clear();
-                        //     let _ = line_buf.push(item);
-                        //     continue;
-                        // };
-                        // clear_screen(&mut display);
+                        let Some(diagnostic_info) = parse_buffer(&line_buf) else {
+                            line_buf.clear();
+                            let _ = line_buf.push(item);
+                            continue;
+                        };
+                        clear_screen(&mut display);
 
-                        // for info in diagnostic_info {
-                        //     let mut label = String::<128>::new();
-                        //     let _ = write!(label, "{}{}", info.label, info.val_str);
-                        //     draw_message_at_point(default_text_style, &mut display, info.screen_pos, &label);
-                        //     if let Some(val) = parse_val(info.val_str) {
-                        //         diagnostic_hist.push_history_value(&info.diag_type, val);
-                        //     }
-                        // }
-                        // draw_graph(&diagnostic_hist, &DiagnosticType::CpuUsage, &mut display);
+                        for info in diagnostic_info {
+                            draw_label(&info,&mut display);
+                            if let Some(val) = parse_val(info.val_str) {
+                                diagnostic_hist.push_history_value(&info.diag_type, val);
+                            }
+                        }
+                        draw_graph(&diagnostic_hist, &DiagnosticType::CpuUsage, &mut display);
 
-                        // flush_screen(&mut display);
+                        flush_screen(&mut display);
                         line_buf.clear();
                         let _ = line_buf.push(item);
                     }
