@@ -11,13 +11,13 @@ use heapless::String;
 
 pub enum TextStyles {
     Normal,
-    Highlited,
+    Highlighted,
 }
 
 pub fn get_text_style(style: TextStyles) -> MonoTextStyle<'static, BinaryColor> {
     match style {
         TextStyles::Normal => MonoTextStyle::new(&FONT_6X10, BinaryColor::On),
-        TextStyles::Highlited => MonoTextStyleBuilder::new()
+        TextStyles::Highlighted => MonoTextStyleBuilder::new()
             .font(&FONT_6X10)
             .text_color(BinaryColor::Off)
             .background_color(BinaryColor::On)
@@ -26,11 +26,11 @@ pub fn get_text_style(style: TextStyles) -> MonoTextStyle<'static, BinaryColor> 
 }
 
 pub fn draw_label(info: &DiagnosticLabelInfo, display: &mut MyDisplay) {
-    let mut label = String::<128>::new();
+    let mut label = String::<32>::new();
     let _ = write!(label, "{}{}", info.label, info.val_str);
 
     let text_style = if &info.diag_type == DiagnosticType::current_diagnostic() {
-        get_text_style(TextStyles::Highlited)
+        get_text_style(TextStyles::Highlighted)
     } else {
         get_text_style(TextStyles::Normal)
     };
