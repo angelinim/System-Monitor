@@ -5,15 +5,16 @@ mod diagnostics;
 mod display;
 mod graph;
 mod history;
+mod label;
 mod layout;
 
-use diagnostics::{DiagnosticLabelInfo, DiagnosticType, parse_buffer, parse_val};
-use display::{MyDisplay, clear_screen, draw_message_at_point, flush_screen};
+use diagnostics::{DiagnosticType, parse_buffer, parse_val};
+use display::{clear_screen, draw_message_at_point, flush_screen};
 use embassy_rp::gpio::{Input, Pull};
 use graph::draw_graph;
 use history::DiagnosticHistory;
+use label::{TextStyles, draw_label, get_text_style};
 
-use core::fmt::Write;
 use embassy_executor::Spawner;
 use embassy_rp::bind_interrupts;
 use embassy_rp::i2c::{self, I2c};
@@ -22,11 +23,8 @@ use embassy_rp::usb::{Driver, InterruptHandler};
 use embassy_time::{Duration, TimeoutError, Timer, with_timeout};
 use embassy_usb::UsbDevice;
 use embassy_usb::class::cdc_acm::{CdcAcmClass, State};
-use embedded_graphics::mono_font::ascii::FONT_6X10;
-use embedded_graphics::mono_font::{MonoTextStyle, MonoTextStyleBuilder};
-use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::prelude::*;
-use heapless::{String, Vec};
+use heapless::Vec;
 use panic_halt as _;
 use ssd1306::prelude::*;
 use ssd1306::{I2CDisplayInterface, Ssd1306};
@@ -170,35 +168,6 @@ async fn main(spawner: Spawner) {
                 flush_screen(&mut display);
             }
         }
-    }
-}
-
-fn draw_label(info: &DiagnosticLabelInfo, display: &mut MyDisplay) {
-    let mut label = String::<128>::new();
-    let _ = write!(label, "{}{}", info.label, info.val_str);
-
-    let text_style = if &info.diag_type == DiagnosticType::current_diagnostic() {
-        get_text_style(TextStyles::Highlited)
-    } else {
-        get_text_style(TextStyles::Normal)
-    };
-
-    draw_message_at_point(text_style, display, info.screen_pos, &label);
-}
-
-enum TextStyles {
-    Normal,
-    Highlited,
-}
-
-fn get_text_style(style: TextStyles) -> MonoTextStyle<'static, BinaryColor> {
-    match style {
-        TextStyles::Normal => MonoTextStyle::new(&FONT_6X10, BinaryColor::On),
-        TextStyles::Highlited => MonoTextStyleBuilder::new()
-            .font(&FONT_6X10)
-            .text_color(BinaryColor::Off)
-            .background_color(BinaryColor::On)
-            .build(),
     }
 }
 
