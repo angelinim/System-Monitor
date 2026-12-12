@@ -7,7 +7,7 @@ mod graph;
 mod history;
 mod layout;
 
-use diagnostics::{DiagnosticType,DiagnosticLabelInfo, parse_buffer, parse_val};
+use diagnostics::{DiagnosticLabelInfo, DiagnosticType, parse_buffer, parse_val};
 use display::{MyDisplay, clear_screen, draw_message_at_point, flush_screen};
 use embassy_rp::gpio::{Input, Pull};
 use graph::draw_graph;
@@ -22,8 +22,8 @@ use embassy_rp::usb::{Driver, InterruptHandler};
 use embassy_time::{Duration, TimeoutError, Timer, with_timeout};
 use embassy_usb::UsbDevice;
 use embassy_usb::class::cdc_acm::{CdcAcmClass, State};
-use embedded_graphics::mono_font::{MonoTextStyle, MonoTextStyleBuilder};
 use embedded_graphics::mono_font::ascii::FONT_6X10;
+use embedded_graphics::mono_font::{MonoTextStyle, MonoTextStyleBuilder};
 use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::prelude::*;
 use heapless::{String, Vec};
@@ -85,7 +85,12 @@ async fn main(spawner: Spawner) {
         .into_buffered_graphics_mode();
     display.init().unwrap();
 
-    draw_message_at_point(get_text_style(TextStyles::Normal), &mut display, Point::new(0, 0), "Waiting for Host");
+    draw_message_at_point(
+        get_text_style(TextStyles::Normal),
+        &mut display,
+        Point::new(0, 0),
+        "Waiting for Host",
+    );
 
     let mut buf = [0; 64];
     let mut line_buf: Vec<u8, 128> = Vec::new();
@@ -110,12 +115,16 @@ async fn main(spawner: Spawner) {
                         clear_screen(&mut display);
 
                         for info in diagnostic_info {
-                            draw_label(&info,&mut display);
+                            draw_label(&info, &mut display);
                             if let Some(val) = parse_val(info.val_str) {
                                 diagnostic_hist.push_history_value(&info.diag_type, val);
                             }
                         }
-                        draw_graph(&diagnostic_hist, DiagnosticType::current_diagnostic(), &mut display);
+                        draw_graph(
+                            &diagnostic_hist,
+                            DiagnosticType::current_diagnostic(),
+                            &mut display,
+                        );
 
                         flush_screen(&mut display);
                         line_buf.clear();
@@ -128,7 +137,7 @@ async fn main(spawner: Spawner) {
                         clear_screen(&mut display);
 
                         for info in diagnostic_info {
-                            draw_label(&info,&mut display);
+                            draw_label(&info, &mut display);
                             if let Some(val) = parse_val(info.val_str) {
                                 diagnostic_hist.push_history_value(&info.diag_type, val);
                             }
@@ -152,7 +161,12 @@ async fn main(spawner: Spawner) {
                     "Waiting for Host"
                 };
                 clear_screen(&mut display);
-                draw_message_at_point(get_text_style(TextStyles::Normal), &mut display, Point::new(0, 0), message);
+                draw_message_at_point(
+                    get_text_style(TextStyles::Normal),
+                    &mut display,
+                    Point::new(0, 0),
+                    message,
+                );
                 flush_screen(&mut display);
             }
         }
@@ -168,23 +182,23 @@ fn draw_label(info: &DiagnosticLabelInfo, display: &mut MyDisplay) {
     } else {
         get_text_style(TextStyles::Normal)
     };
-    
+
     draw_message_at_point(text_style, display, info.screen_pos, &label);
 }
 
 enum TextStyles {
     Normal,
-    Highlited
+    Highlited,
 }
 
 fn get_text_style(style: TextStyles) -> MonoTextStyle<'static, BinaryColor> {
     match style {
         TextStyles::Normal => MonoTextStyle::new(&FONT_6X10, BinaryColor::On),
-        TextStyles::Highlited =>MonoTextStyleBuilder::new()
-                                    .font(&FONT_6X10)
-                                    .text_color(BinaryColor::Off)
-                                    .background_color(BinaryColor::On)
-                                    .build()
+        TextStyles::Highlited => MonoTextStyleBuilder::new()
+            .font(&FONT_6X10)
+            .text_color(BinaryColor::Off)
+            .background_color(BinaryColor::On)
+            .build(),
     }
 }
 
