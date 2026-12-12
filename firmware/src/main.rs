@@ -10,6 +10,7 @@ mod layout;
 use diagnostics::{DiagnosticType, parse_buffer, parse_val};
 use display::{clear_screen, draw_message_at_point, flush_screen};
 use embassy_rp::gpio::{Input, Pull};
+use embedded_graphics::text::renderer::CharacterStyle;
 use graph::draw_graph;
 use history::DiagnosticHistory;
 
@@ -84,9 +85,11 @@ async fn main(spawner: Spawner) {
     let mut display = Ssd1306::new(interface, DisplaySize128x64, DisplayRotation::Rotate0)
         .into_buffered_graphics_mode();
     display.init().unwrap();
-    let style = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
+    let default_text_style = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
+    let highlighted_text_style = MonoTextStyle::new(&FONT_6X10, BinaryColor::Off)
+        .set_background_color(Some(BinaryColor::On));
 
-    draw_message_at_point(style, &mut display, Point::new(0, 0), "Waiting for Host");
+    draw_message_at_point(default_text_style, &mut display, Point::new(0, 0), "Waiting for Host");
 
     let mut buf = [0; 64];
     let mut line_buf: Vec<u8, 128> = Vec::new();
@@ -113,7 +116,7 @@ async fn main(spawner: Spawner) {
                         for info in diagnostic_info {
                             let mut label = String::<128>::new();
                             let _ = write!(label, "{}{}", info.label, info.val_str);
-                            draw_message_at_point(style, &mut display, info.screen_pos, &label);
+                            draw_message_at_point(default_text_style, &mut display, info.screen_pos, &label);
                             if let Some(val) = parse_val(info.val_str) {
                                 diagnostic_hist.push_history_value(&info.diag_type, val);
                             }
@@ -134,7 +137,7 @@ async fn main(spawner: Spawner) {
                         for info in diagnostic_info {
                             let mut label = String::<128>::new();
                             let _ = write!(label, "{}{}", info.label, info.val_str);
-                            draw_message_at_point(style, &mut display, info.screen_pos, &label);
+                            draw_message_at_point(default_text_style, &mut display, info.screen_pos, &label);
                             if let Some(val) = parse_val(info.val_str) {
                                 diagnostic_hist.push_history_value(&info.diag_type, val);
                             }
@@ -158,7 +161,7 @@ async fn main(spawner: Spawner) {
                     "Waiting for Host"
                 };
                 clear_screen(&mut display);
-                draw_message_at_point(style, &mut display, Point::new(0, 0), message);
+                draw_message_at_point(default_text_style, &mut display, Point::new(0, 0), message);
                 flush_screen(&mut display);
             }
         }
