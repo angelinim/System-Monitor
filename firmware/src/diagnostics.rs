@@ -60,7 +60,7 @@ pub fn parse_buffer<'a>(line_buf: &'a [u8]) -> Option<Vec<DiagnosticLabelInfo<'a
         return None;
     }
     let mut return_vec: Vec<DiagnosticLabelInfo, 6> = Vec::new();
-    let data = core::str::from_utf8(&line_buf).unwrap();
+    let data = core::str::from_utf8(line_buf).unwrap();
 
     let split_data = data.split(',');
     for pair in split_data {
