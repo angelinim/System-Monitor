@@ -5,6 +5,7 @@ use portable_atomic::{AtomicU8, Ordering};
 pub const TOTAL_MEM_GB: f32 = 31.3;
 pub static SELECTED_DIAGNOSTIC: AtomicU8 = AtomicU8::new(1);
 
+#[derive(PartialEq)]
 pub enum DiagnosticType {
     CpuUsage = 0,
     CpuTemp = 1,

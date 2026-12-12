@@ -8,9 +8,8 @@ mod history;
 mod layout;
 
 use diagnostics::{DiagnosticType, parse_buffer, parse_val};
-use display::{clear_screen, draw_message_at_point, flush_screen};
+use display::{MyDisplay, clear_screen, draw_message_at_point, flush_screen};
 use embassy_rp::gpio::{Input, Pull};
-use embedded_graphics::text::renderer::CharacterStyle;
 use graph::draw_graph;
 use history::DiagnosticHistory;
 
@@ -23,7 +22,7 @@ use embassy_rp::usb::{Driver, InterruptHandler};
 use embassy_time::{Duration, TimeoutError, Timer, with_timeout};
 use embassy_usb::UsbDevice;
 use embassy_usb::class::cdc_acm::{CdcAcmClass, State};
-use embedded_graphics::mono_font::MonoTextStyle;
+use embedded_graphics::mono_font::{MonoTextStyle, MonoTextStyleBuilder};
 use embedded_graphics::mono_font::ascii::FONT_6X10;
 use embedded_graphics::pixelcolor::BinaryColor;
 use embedded_graphics::prelude::*;
@@ -32,6 +31,8 @@ use panic_halt as _;
 use ssd1306::prelude::*;
 use ssd1306::{I2CDisplayInterface, Ssd1306};
 use static_cell::StaticCell;
+
+use crate::diagnostics::{DiagnosticLabelInfo, SELECTED_DIAGNOSTIC};
 
 bind_interrupts!(struct Irqs {
    USBCTRL_IRQ => InterruptHandler<USB>;
@@ -85,11 +86,8 @@ async fn main(spawner: Spawner) {
     let mut display = Ssd1306::new(interface, DisplaySize128x64, DisplayRotation::Rotate0)
         .into_buffered_graphics_mode();
     display.init().unwrap();
-    let default_text_style = MonoTextStyle::new(&FONT_6X10, BinaryColor::On);
-    let highlighted_text_style = MonoTextStyle::new(&FONT_6X10, BinaryColor::Off)
-        .set_background_color(Some(BinaryColor::On));
 
-    draw_message_at_point(default_text_style, &mut display, Point::new(0, 0), "Waiting for Host");
+    draw_message_at_point(get_text_style(TextStyles::Normal), &mut display, Point::new(0, 0), "Waiting for Host");
 
     let mut buf = [0; 64];
     let mut line_buf: Vec<u8, 128> = Vec::new();
@@ -114,37 +112,34 @@ async fn main(spawner: Spawner) {
                         clear_screen(&mut display);
 
                         for info in diagnostic_info {
-                            let mut label = String::<128>::new();
-                            let _ = write!(label, "{}{}", info.label, info.val_str);
-                            draw_message_at_point(default_text_style, &mut display, info.screen_pos, &label);
+                            draw_label(&info,&mut display);
                             if let Some(val) = parse_val(info.val_str) {
                                 diagnostic_hist.push_history_value(&info.diag_type, val);
                             }
                         }
-                        
                         draw_graph(&diagnostic_hist, DiagnosticType::current_diagnostic(), &mut display);
 
                         flush_screen(&mut display);
                         line_buf.clear();
                     } else if let Err(item) = line_buf.push(b) {
-                        let Some(diagnostic_info) = parse_buffer(&line_buf) else {
-                            line_buf.clear();
-                            let _ = line_buf.push(item);
-                            continue;
-                        };
-                        clear_screen(&mut display);
+                        // let Some(diagnostic_info) = parse_buffer(&line_buf) else {
+                        //     line_buf.clear();
+                        //     let _ = line_buf.push(item);
+                        //     continue;
+                        // };
+                        // clear_screen(&mut display);
 
-                        for info in diagnostic_info {
-                            let mut label = String::<128>::new();
-                            let _ = write!(label, "{}{}", info.label, info.val_str);
-                            draw_message_at_point(default_text_style, &mut display, info.screen_pos, &label);
-                            if let Some(val) = parse_val(info.val_str) {
-                                diagnostic_hist.push_history_value(&info.diag_type, val);
-                            }
-                        }
-                        draw_graph(&diagnostic_hist, &DiagnosticType::CpuUsage, &mut display);
+                        // for info in diagnostic_info {
+                        //     let mut label = String::<128>::new();
+                        //     let _ = write!(label, "{}{}", info.label, info.val_str);
+                        //     draw_message_at_point(default_text_style, &mut display, info.screen_pos, &label);
+                        //     if let Some(val) = parse_val(info.val_str) {
+                        //         diagnostic_hist.push_history_value(&info.diag_type, val);
+                        //     }
+                        // }
+                        // draw_graph(&diagnostic_hist, &DiagnosticType::CpuUsage, &mut display);
 
-                        flush_screen(&mut display);
+                        // flush_screen(&mut display);
                         line_buf.clear();
                         let _ = line_buf.push(item);
                     }
@@ -161,10 +156,39 @@ async fn main(spawner: Spawner) {
                     "Waiting for Host"
                 };
                 clear_screen(&mut display);
-                draw_message_at_point(default_text_style, &mut display, Point::new(0, 0), message);
+                draw_message_at_point(get_text_style(TextStyles::Normal), &mut display, Point::new(0, 0), message);
                 flush_screen(&mut display);
             }
         }
+    }
+}
+
+fn draw_label(info: &DiagnosticLabelInfo, display: &mut MyDisplay) {
+    let mut label = String::<128>::new();
+    let _ = write!(label, "{}{}", info.label, info.val_str);
+
+    let text_style = if &info.diag_type == DiagnosticType::current_diagnostic() {
+        get_text_style(TextStyles::Highlited)
+    } else {
+        get_text_style(TextStyles::Normal)
+    };
+    
+    draw_message_at_point(text_style, display, info.screen_pos, &label);
+}
+
+enum TextStyles {
+    Normal,
+    Highlited
+}
+
+fn get_text_style(style: TextStyles) -> MonoTextStyle<'static, BinaryColor> {
+    match style {
+        TextStyles::Normal => MonoTextStyle::new(&FONT_6X10, BinaryColor::On),
+        TextStyles::Highlited =>MonoTextStyleBuilder::new()
+                                    .font(&FONT_6X10)
+                                    .text_color(BinaryColor::Off)
+                                    .background_color(BinaryColor::On)
+                                    .build()
     }
 }
 
