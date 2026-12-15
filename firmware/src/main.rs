@@ -136,7 +136,7 @@ async fn main(spawner: Spawner) {
                         let cur_diag = DiagnosticType::current_diagnostic();
 
                         for info in diagnostic_info {
-                            draw_label(&info, &mut display, &cur_diag);
+                            draw_label(&info, &mut display, cur_diag);
                             if let Some(val) = parse_val(info.val_str) {
                                 diagnostic_hist.push_history_value(&info.diag_type, val);
                             }
