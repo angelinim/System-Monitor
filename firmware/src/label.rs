@@ -25,11 +25,11 @@ pub fn get_text_style(style: TextStyles) -> MonoTextStyle<'static, BinaryColor> 
     }
 }
 
-pub fn draw_label(info: &DiagnosticLabelInfo, display: &mut MyDisplay) {
+pub fn draw_label(info: &DiagnosticLabelInfo, display: &mut MyDisplay, cur_diag: &DiagnosticType) {
     let mut label = String::<32>::new();
     let _ = write!(label, "{}{}", info.label, info.val_str);
 
-    let text_style = if &info.diag_type == DiagnosticType::current_diagnostic() {
+    let text_style = if &info.diag_type == cur_diag {
         get_text_style(TextStyles::Highlighted)
     } else {
         get_text_style(TextStyles::Normal)
