@@ -1,6 +1,6 @@
 use crate::{
     diagnostics::{DiagnosticLabelInfo, DiagnosticType},
-    display::{draw_message_at_point, MyDisplay},
+    display::{MyDisplay, draw_message_at_point},
 };
 
 use core::fmt::Write;
