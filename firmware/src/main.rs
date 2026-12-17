@@ -8,6 +8,7 @@ mod history;
 mod label;
 mod layout;
 
+use core::mem::swap;
 use diagnostics::{DiagnosticType, parse_buffer, parse_val};
 use display::{clear_screen, draw_message_at_point, flush_screen};
 use embassy_futures::select::{Either, select};
@@ -32,6 +33,8 @@ use panic_halt as _;
 use ssd1306::prelude::*;
 use ssd1306::{I2CDisplayInterface, Ssd1306};
 use static_cell::StaticCell;
+
+use crate::display::MyDisplay;
 
 bind_interrupts!(struct Irqs {
    USBCTRL_IRQ => InterruptHandler<USB>;
@@ -97,6 +100,7 @@ async fn main(spawner: Spawner) {
     let mut buf = [0; 64];
     let mut line_buf: Vec<u8, 128> = Vec::new();
     let mut diagnostic_hist = DiagnosticHistory::new();
+    let mut prev_buffer: Vec<u8, 128> = Vec::new();
 
     spawner.spawn(usb_task(usb).unwrap());
     spawner.spawn(button_task(button).unwrap());
@@ -110,9 +114,11 @@ async fn main(spawner: Spawner) {
         .await
         {
             Either::First(()) => {
-                // redraw logic.
-                // what information do I need to draw?
-            },
+                if process_line_buffer(&mut prev_buffer, &mut display, &mut diagnostic_hist).is_err() {
+                    line_buf.clear();
+                    continue;
+                }
+            }
             Either::Second(res) => match res {
                 Ok(Ok(n)) => {
                     for &b in &buf[..n] {
@@ -120,41 +126,27 @@ async fn main(spawner: Spawner) {
                             continue;
                         }
                         if b == b'\r' || b == b'\n' {
-                            let Some(diagnostic_info) = parse_buffer(&line_buf) else {
+                            if process_line_buffer(
+                                &mut line_buf,
+                                &mut display,
+                                &mut diagnostic_hist,
+                            ).is_err() {
                                 line_buf.clear();
                                 continue;
-                            };
-                            clear_screen(&mut display);
-                            let cur_diag = DiagnosticType::current_diagnostic();
-
-                            for info in diagnostic_info {
-                                draw_label(&info, &mut display, cur_diag);
-                                if let Some(val) = parse_val(info.val_str) {
-                                    diagnostic_hist.push_history_value(&info.diag_type, val);
-                                }
                             }
-                            draw_graph(&diagnostic_hist, cur_diag, &mut display);
-
-                            flush_screen(&mut display);
+                            swap(&mut line_buf, &mut prev_buffer);
                             line_buf.clear();
                         } else if let Err(item) = line_buf.push(b) {
-                            let Some(diagnostic_info) = parse_buffer(&line_buf) else {
+                            if process_line_buffer(
+                                &mut line_buf,
+                                &mut display,
+                                &mut diagnostic_hist,
+                            ).is_err() {
                                 line_buf.clear();
                                 let _ = line_buf.push(item);
                                 continue;
-                            };
-                            clear_screen(&mut display);
-                            let cur_diag = DiagnosticType::current_diagnostic();
-
-                            for info in diagnostic_info {
-                                draw_label(&info, &mut display, cur_diag);
-                                if let Some(val) = parse_val(info.val_str) {
-                                    diagnostic_hist.push_history_value(&info.diag_type, val);
-                                }
                             }
-                            draw_graph(&diagnostic_hist, cur_diag, &mut display);
-
-                            flush_screen(&mut display);
+                            swap(&mut line_buf, &mut prev_buffer);
                             line_buf.clear();
                             let _ = line_buf.push(item);
                         }
@@ -203,5 +195,24 @@ async fn button_task(mut button: Input<'static>) {
         Timer::after_millis(15).await;
     }
 }
+fn process_line_buffer(
+    line_buf: &mut Vec<u8, 128>,
+    display: &mut MyDisplay,
+    diagnostic_hist: &mut DiagnosticHistory,
+) -> Result<(), &'static str> {
+    let diagnostic_info = parse_buffer(line_buf).ok_or("error parsing line buffer")?;
+    clear_screen(display);
+    let cur_diag = DiagnosticType::selected_diagnostic();
 
-async fn redraw_screen() {}
+    for info in diagnostic_info {
+        draw_label(&info, display, cur_diag);
+        if let Some(val) = parse_val(info.val_str) {
+            diagnostic_hist.push_history_value(&info.diag_type, val);
+        }
+    }
+
+    draw_graph(diagnostic_hist, cur_diag, display);
+
+    flush_screen(display);
+    Ok(())
+}
