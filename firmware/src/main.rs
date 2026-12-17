@@ -101,6 +101,7 @@ async fn main(spawner: Spawner) {
     let mut line_buf: Vec<u8, 128> = Vec::new();
     let mut diagnostic_hist = DiagnosticHistory::new();
     let mut prev_buffer: Vec<u8, 128> = Vec::new();
+    let mut is_button_active: bool = false;
 
     spawner.spawn(usb_task(usb).unwrap());
     spawner.spawn(button_task(button).unwrap());
@@ -114,6 +115,9 @@ async fn main(spawner: Spawner) {
         .await
         {
             Either::First(()) => {
+                if !is_button_active {
+                    continue;
+                }
                 if process_line_buffer(&mut prev_buffer, &mut display, &mut diagnostic_hist, true).is_err() {
                     prev_buffer.clear();
                     continue;
@@ -136,6 +140,7 @@ async fn main(spawner: Spawner) {
                                 continue;
                             }
                             swap(&mut line_buf, &mut prev_buffer);
+                            is_button_active = true;
                             line_buf.clear();
                         } else if let Err(item) = line_buf.push(b) {
                             if process_line_buffer(
@@ -149,6 +154,7 @@ async fn main(spawner: Spawner) {
                                 continue;
                             }
                             swap(&mut line_buf, &mut prev_buffer);
+                            is_button_active = true;
                             line_buf.clear();
                             let _ = line_buf.push(item);
                         }
@@ -158,6 +164,7 @@ async fn main(spawner: Spawner) {
                     line_buf.clear();
                 }
                 Err(TimeoutError) => {
+                    is_button_active = false;
                     line_buf.clear();
                     let message = if class.dtr() {
                         "Host Not Responding"
