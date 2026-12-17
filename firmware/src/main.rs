@@ -114,8 +114,8 @@ async fn main(spawner: Spawner) {
         .await
         {
             Either::First(()) => {
-                if process_line_buffer(&mut prev_buffer, &mut display, &mut diagnostic_hist).is_err() {
-                    line_buf.clear();
+                if process_line_buffer(&mut prev_buffer, &mut display, &mut diagnostic_hist, true).is_err() {
+                    prev_buffer.clear();
                     continue;
                 }
             }
@@ -130,6 +130,7 @@ async fn main(spawner: Spawner) {
                                 &mut line_buf,
                                 &mut display,
                                 &mut diagnostic_hist,
+                                false
                             ).is_err() {
                                 line_buf.clear();
                                 continue;
@@ -141,6 +142,7 @@ async fn main(spawner: Spawner) {
                                 &mut line_buf,
                                 &mut display,
                                 &mut diagnostic_hist,
+                                false
                             ).is_err() {
                                 line_buf.clear();
                                 let _ = line_buf.push(item);
@@ -195,10 +197,12 @@ async fn button_task(mut button: Input<'static>) {
         Timer::after_millis(15).await;
     }
 }
+
 fn process_line_buffer(
     line_buf: &mut Vec<u8, 128>,
     display: &mut MyDisplay,
     diagnostic_hist: &mut DiagnosticHistory,
+    is_redraw: bool
 ) -> Result<(), &'static str> {
     let diagnostic_info = parse_buffer(line_buf).ok_or("error parsing line buffer")?;
     clear_screen(display);
@@ -206,7 +210,7 @@ fn process_line_buffer(
 
     for info in diagnostic_info {
         draw_label(&info, display, cur_diag);
-        if let Some(val) = parse_val(info.val_str) {
+        if !is_redraw && let Some(val) = parse_val(info.val_str) {
             diagnostic_hist.push_history_value(&info.diag_type, val);
         }
     }
